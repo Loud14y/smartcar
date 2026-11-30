@@ -83,3 +83,9 @@ app_state_t app_state(void)
 {
     return s_state;
 }
+
+/* 是否处于手动模式（串口命令台接管） */
+uint8_t app_manual(void)
+{
+    return s_manual;
+}

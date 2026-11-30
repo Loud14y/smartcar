@@ -170,7 +170,7 @@ static void exec(const char *s)
             dbg_printf("SERVO%d = %d\r\n", ch, p);
         } else if ((*s == 't') || (*s == 'T')) {
             int i;
-            dbg_printf("state=%s manual=%d\r\n", state_name(app_state()), 1);
+            dbg_printf("state=%s manual=%d\r\n", state_name(app_state()), app_manual());
             for (i = 0; i < MOTOR_NUM; i++) {
                 dbg_printf(" M%d=%d", i + 1, motor_get((motor_id_t)i));
             }
