@@ -1,18 +1,24 @@
 //
-// Created by 52646 on 2026/11/19.
+// config.h —— 全工程唯一的参数中心
+// 改引脚、改方向、改行程、改按键，都只改这一个文件
+//
+// 引脚分配依据《六轮工程车·引脚分配 v3》：
+// 按 TB6612 模块 8P 排针顺序（GND/PWMB/BIN2/BIN1/STBY/AIN1/AIN2/PWMA）顺序排布，
+// 让模块能直接压在蓝板排针上，减少飞线。
 //
 
 #ifndef CONFIG_H
 #define CONFIG_H
 
 #include "main.h"
-#include "tim.h"
 
 /* ============================================================
- * 电机 1：左前 L1（TB6612 #1 的 A 通道）
+ * 电机 M1：左前 L1（TB6612 #1 的 A 通道，前轴）
  * ============================================================ */
-#define M1_PWM_HTIM    (&htim3)
-#define M1_PWM_CH      TIM_CHANNEL_1
+#define M1_PWM_TIM     TIM3
+#define M1_PWM_CH      1
+#define M1_PWM_PORT    GPIOA
+#define M1_PWM_PIN     GPIO_PIN_6
 #define M1_IN1_PORT    GPIOA
 #define M1_IN1_PIN     GPIO_PIN_4
 #define M1_IN2_PORT    GPIOA
@@ -20,68 +26,84 @@
 #define M1_INVERT      0
 
 /* ============================================================
- * 电机 2：右前 R1（TB6612 #1 的 B 通道）
+ * 电机 M2：右前 R1（TB6612 #1 的 B 通道，前轴）
  * ============================================================ */
-#define M2_PWM_HTIM    (&htim3)
-#define M2_PWM_CH      TIM_CHANNEL_2
+#define M2_PWM_TIM     TIM2
+#define M2_PWM_CH      1
+#define M2_PWM_PORT    GPIOA
+#define M2_PWM_PIN     GPIO_PIN_0
 #define M2_IN1_PORT    GPIOA
-#define M2_IN1_PIN     GPIO_PIN_0
+#define M2_IN1_PIN     GPIO_PIN_2
 #define M2_IN2_PORT    GPIOA
 #define M2_IN2_PIN     GPIO_PIN_1
-#define M2_INVERT      1
+#define M2_INVERT      0
 
 /* ============================================================
- * 电机 3：左中 L2（TB6612 #2 的 A 通道）
+ * 电机 M3：左中 L2（TB6612 #2 的 A 通道，中轴）
+ * 注意：PA11/PA12 是 USB D-/D+，占用后板载 USB 口不可用（不影响 SWD 烧录）
  * ============================================================ */
-#define M3_PWM_HTIM    (&htim3)
-#define M3_PWM_CH      TIM_CHANNEL_3
+#define M3_PWM_TIM     TIM1
+#define M3_PWM_CH      4
+#define M3_PWM_PORT    GPIOA
+#define M3_PWM_PIN     GPIO_PIN_11
 #define M3_IN1_PORT    GPIOA
-#define M3_IN1_PIN     GPIO_PIN_12
+#define M3_IN1_PIN     GPIO_PIN_15
 #define M3_IN2_PORT    GPIOA
-#define M3_IN2_PIN     GPIO_PIN_11
+#define M3_IN2_PIN     GPIO_PIN_12
 #define M3_INVERT      0
 
 /* ============================================================
- * 电机 4：右中 R2（TB6612 #2 的 B 通道）
+ * 电机 M4：右中 R2（TB6612 #2 的 B 通道，中轴）
  * ============================================================ */
-#define M4_PWM_HTIM    (&htim3)
-#define M4_PWM_CH      TIM_CHANNEL_4
+#define M4_PWM_TIM     TIM4
+#define M4_PWM_CH      1
+#define M4_PWM_PORT    GPIOB
+#define M4_PWM_PIN     GPIO_PIN_6
 #define M4_IN1_PORT    GPIOB
-#define M4_IN1_PIN     GPIO_PIN_13
+#define M4_IN1_PIN     GPIO_PIN_4
 #define M4_IN2_PORT    GPIOB
-#define M4_IN2_PIN     GPIO_PIN_12
-#define M4_INVERT      1
+#define M4_IN2_PIN     GPIO_PIN_5
+#define M4_INVERT      0
 
 /* ============================================================
- * 电机 5：左后 L3（TB6612 #3 的 A 通道）
+ * 电机 M5：左后 L3（TB6612 #3 的 A 通道，后轴）
  * ============================================================ */
-#define M5_PWM_HTIM    (&htim4)
-#define M5_PWM_CH      TIM_CHANNEL_1
-#define M5_IN1_PORT    GPIOB
-#define M5_IN1_PIN     GPIO_PIN_5
+#define M5_PWM_TIM     TIM3
+#define M5_PWM_CH      4
+#define M5_PWM_PORT    GPIOB
+#define M5_PWM_PIN     GPIO_PIN_1
+#define M5_IN1_PORT    GPIOA
+#define M5_IN1_PIN     GPIO_PIN_7
 #define M5_IN2_PORT    GPIOB
-#define M5_IN2_PIN     GPIO_PIN_4
-#define M5_INVERT      1
+#define M5_IN2_PIN     GPIO_PIN_0
+#define M5_INVERT      0
 
 /* ============================================================
- * 电机 6：右后 R3（TB6612 #3 的 B 通道）
+ * 电机 M6：右后 R3（TB6612 #3 的 B 通道，后轴）
  * ============================================================ */
-#define M6_PWM_HTIM    (&htim4)
-#define M6_PWM_CH      TIM_CHANNEL_2
+#define M6_PWM_TIM     TIM4
+#define M6_PWM_CH      4
+#define M6_PWM_PORT    GPIOB
+#define M6_PWM_PIN     GPIO_PIN_9
 #define M6_IN1_PORT    GPIOB
-#define M6_IN1_PIN     GPIO_PIN_9
+#define M6_IN1_PIN     GPIO_PIN_7
 #define M6_IN2_PORT    GPIOB
 #define M6_IN2_PIN     GPIO_PIN_8
 #define M6_INVERT      0
 
 /* ============================================================
- * 公共：三片 TB6612 的 STBY 并联到 PB14
+ * 公共：三片 TB6612 的 STBY 并联到 PB3（一根串三片）
+ * 不要把 STBY 直接接 3.3V，否则急停/断电功能失效
  * ============================================================ */
 #define MOTOR_STBY_PORT   GPIOB
-#define MOTOR_STBY_PIN    GPIO_PIN_14
+#define MOTOR_STBY_PIN    GPIO_PIN_3
 
-/* 最小占空比（千分比）。0 = 不用；低速不转时改成 30~60 */
+/* 最小占空比（千分比）。0 = 关闭；低速不起转时改成 40~60 */
 #define MOTOR_MIN_DUTY    0
+
+/* 六路 PWM 统一 20 kHz：72MHz / (PSC+1) / (ARR+1) = 72M/4/900 */
+#define MOTOR_PWM_PSC     3
+#define MOTOR_PWM_ARR     899
 
 /* ============================================================
  * 底盘运动学参数
@@ -90,19 +112,21 @@
 #define CHASSIS_OMEGA_GAIN   600   /* 旋转权重，实车再调 */
 #define CHASSIS_MAX          1000
 
-/* 摇杆到车体坐标的符号（装反只改这里） */
-#define APP_VX_SIGN   (+1)
-#define APP_VY_SIGN   (-1)
-#define APP_W_SIGN    (-1)
+/* 十字键左右是否也镜像：
+ *   1 = 完全按"车尾为正方向"理解（上=后退、下=前进、左=右移、右=左移）
+ *   0 = 只有前后反，左右与左摇杆一致（左=左移、右=右移）
+ */
+#define DPAD_MIRROR_LR       1
 
 /* ============================================================
  * 舵机
  * ============================================================ */
 #define SERVO_NUM         5
 
-/* 舵机逻辑通道 1~5 → PCA9685 物理输出通道 0~15（按实际接线改这一行） */
+/* 舵机逻辑通道 1~5 → PCA9685 物理输出通道 */
 #define SERVO_CH_LIST   { 11, 12, 13, 14, 15 }
-/* 每一路的行程（us）。顺序与 SERVO_CH_LIST 一致:
+
+/* 每一路的行程（us），顺序与 SERVO_CH_LIST 一致
  *   CH11~CH14 = 180 度舵机 -> 1000/1500/1900
  *   CH15      = 360 度连续舵机 -> 1000/1500/2000（1500 停止）
  */
@@ -122,15 +146,16 @@
  * 安全
  * ============================================================ */
 #define APP_TIMEOUT_MS    200
-/* 12 字节帧按键位（和 esp32_ds4_bridge.ino 一致） */
-#define BTN_SQUARE      0x0001u
-#define BTN_CROSS       0x0002u
-#define BTN_CIRCLE      0x0004u
-#define BTN_TRIANGLE    0x0008u
+
+/* 12 字节帧按键位（必须和 esp32_ds4_bridge.ino 的 build_buttons 一致） */
+#define BTN_SQUARE      0x0001u   /* □ */
+#define BTN_CROSS       0x0002u   /* × */
+#define BTN_CIRCLE      0x0004u   /* ○ */
+#define BTN_TRIANGLE    0x0008u   /* △ */
 #define BTN_L1          0x0010u
 #define BTN_R1          0x0020u
-#define BTN_L3          0x0040u
-#define BTN_R3          0x0080u
+#define BTN_L3          0x0040u   /* 按下左摇杆 */
+#define BTN_R3          0x0080u   /* 按下右摇杆 */
 #define BTN_SHARE       0x0100u
 #define BTN_OPTIONS     0x0200u
 #define BTN_PS          0x0400u
@@ -139,8 +164,11 @@
 #define BTN_DPAD_LEFT   0x2000u
 #define BTN_DPAD_RIGHT  0x4000u
 
-/* 急停键：默认 ×；要改成 □ 就换 BTN_SQUARE */
-#define BTN_ESTOP       BTN_CROSS
+/* 功能键分配（想换键只改这四行） */
+#define BTN_ESTOP       BTN_L3      /* 急停：按下左摇杆 */
+#define BTN_BRAKE       BTN_R3      /* 刹车：按下右摇杆 */
+#define BTN_HALF        BTN_OPTIONS /* 半速：按住 OPTIONS */
+#define BTN_HOME        BTN_SHARE   /* 机械臂全部回中：SHARE */
 
 /* 机械臂动作速率 */
 #define ARM_STICK_DZ     8
@@ -150,4 +178,5 @@
 /* 云台是 360 度连续旋转舵机：1500 = 停，>1500 正转，<1500 反转 */
 #define ARM_PAN_STOP_US    1500
 #define ARM_PAN_SPEED_US   300    /* 1500 正负 300，越大转越快，最大 500 */
+
 #endif /* CONFIG_H */

@@ -28,6 +28,7 @@ void app_set_manual(uint8_t on)
     if (on) chassis_stop();
 }
 
+/* 中断里调用：只存副本，不做任何计算 */
 void app_on_frame(const rc_frame_t *f, uint32_t now)
 {
     s_isr_frame = *f;
@@ -35,10 +36,14 @@ void app_on_frame(const rc_frame_t *f, uint32_t now)
     s_frame_new = 1;
 }
 
+/* ------------------------------------------------------------
+ * 10ms 任务：状态机 → 摇杆解析 → 底盘混控 → 机械臂
+ * ------------------------------------------------------------ */
 void app_task_10ms(uint32_t now)
 {
-    int32_t scale;
+    int32_t vx, vy, w, scale;
 
+    /* 中断 → 主循环的安全交接：12 字节整体拷贝要在关中断下完成 */
     if (s_frame_new) {
         __disable_irq();
         s_frame = s_isr_frame;
@@ -47,6 +52,7 @@ void app_task_10ms(uint32_t now)
         s_have_frame = 1;
     }
 
+    /* 手动模式：遥控全部失效，只让舵机把已有目标走完 */
     if (s_manual) {
         servo_task_10ms();
         return;
@@ -54,28 +60,57 @@ void app_task_10ms(uint32_t now)
 
     if ((!s_have_frame) ||
         ((uint32_t)(now - s_last_ms) > APP_TIMEOUT_MS)) {
+        /* 断线/从未收到：最危险，优先级最高 */
         chassis_stop();
         s_state = APP_FAILSAFE;
-        } else if (s_frame.btn & BTN_ESTOP) {
-            chassis_stop();
-            s_state = APP_ESTOP;
-        } else if (s_frame.btn & BTN_SQUARE) {
-            chassis_stop();
-            s_state = APP_BRAKE;
-        } else {
-            /* 三角 按住 = 半速保护模式；松开 = 全速 */
-            scale = (s_frame.btn & BTN_TRIANGLE) ? 500 : 1000;
+    } else if (s_frame.btn & BTN_ESTOP) {
+        chassis_stop();
+        s_state = APP_ESTOP;
+    } else if (s_frame.btn & BTN_BRAKE) {
+        chassis_stop();
+        s_state = APP_BRAKE;
+    } else {
+        /* ---- 左摇杆：操控方向即车头正方向 ---- */
+        vx =  (int32_t)s_frame.ly * 10;      /* 上推 = 前进 */
+        vy = -(int32_t)s_frame.lx * 10;      /* 右推 = 右移（vy 正方向是左） */
 
-            chassis_set((int16_t)((int32_t)APP_VX_SIGN * s_frame.ly * 10 * scale / 1000),
-                        (int16_t)((int32_t)APP_VY_SIGN * s_frame.lx * 10 * scale / 1000),
-                        (int16_t)((int32_t)APP_W_SIGN  * s_frame.rx * 10 * scale / 1000));
-            chassis_task_10ms();
+        /* ---- 十字键：以车尾为正方向 ---- */
+        {
+            int32_t dv = 0;
+            int32_t dh = 0;
 
-            arm_update(&s_frame);
+            if (s_frame.btn & BTN_DPAD_UP)    dv += 1;
+            if (s_frame.btn & BTN_DPAD_DOWN)  dv -= 1;
+            if (s_frame.btn & BTN_DPAD_RIGHT) dh += 1;
+            if (s_frame.btn & BTN_DPAD_LEFT)  dh -= 1;
 
-            s_state = APP_RUN;
+            if ((dv != 0) || (dh != 0)) {
+                vx = -dv * 1000;             /* 十字上 = 后退 */
+#if DPAD_MIRROR_LR
+                vy = dh * 1000;              /* 十字右 = 左移（180° 镜像） */
+#else
+                vy = -dh * 1000;             /* 左右与左摇杆一致 */
+#endif
+            }
         }
 
+        /* ---- 右摇杆左右：原地转向 ---- */
+        w = (int32_t)s_frame.rx * 10;
+
+        /* ---- 按住 OPTIONS = 半速保护 ---- */
+        scale = (s_frame.btn & BTN_HALF) ? 500 : 1000;
+
+        chassis_set((int16_t)(vx * scale / 1000),
+                    (int16_t)(vy * scale / 1000),
+                    (int16_t)(w  * scale / 1000));
+        chassis_task_10ms();
+
+        arm_update(&s_frame);
+
+        s_state = APP_RUN;
+    }
+
+    /* 舵机无论如何都要推进（急停时保持当前姿势，不会突然掉下来） */
     servo_task_10ms();
 }
 
