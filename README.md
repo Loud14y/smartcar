@@ -176,6 +176,7 @@ Core/Src/proto.c         12 字节帧解析 + CRC8
 Core/Src/app.c           状态机与安全逻辑
 Core/Src/console.c       串口命令台
 Core/Src/dbg.c           格式化输出
+esp32/esp32_ds4_bridge/  ESP32 端固件（DS4 + Bluepad32，发给 STM32 的 12 字节帧）
 ```
 
 详细的架构说明、设计决策与答辩要点见 **[技术答辩.md](技术答辩.md)**。
