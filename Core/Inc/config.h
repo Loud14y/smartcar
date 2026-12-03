@@ -23,7 +23,7 @@
 #define M1_IN1_PIN     GPIO_PIN_4
 #define M1_IN2_PORT    GPIOA
 #define M1_IN2_PIN     GPIO_PIN_5
-#define M1_INVERT      0
+#define M1_INVERT      1
 
 /* ============================================================
  * 电机 M2：右前 R1（TB6612 #1 的 B 通道，前轴）
@@ -40,7 +40,6 @@
 
 /* ============================================================
  * 电机 M3：左中 L2（TB6612 #2 的 A 通道，中轴）
- * 注意：PA11/PA12 是 USB D-/D+，占用后板载 USB 口不可用（不影响 SWD 烧录）
  * ============================================================ */
 #define M3_PWM_TIM     TIM1
 #define M3_PWM_CH      4
@@ -50,7 +49,7 @@
 #define M3_IN1_PIN     GPIO_PIN_15
 #define M3_IN2_PORT    GPIOA
 #define M3_IN2_PIN     GPIO_PIN_12
-#define M3_INVERT      0
+#define M3_INVERT      1
 
 /* ============================================================
  * 电机 M4：右中 R2（TB6612 #2 的 B 通道，中轴）
@@ -76,7 +75,7 @@
 #define M5_IN1_PIN     GPIO_PIN_7
 #define M5_IN2_PORT    GPIOB
 #define M5_IN2_PIN     GPIO_PIN_0
-#define M5_INVERT      0
+#define M5_INVERT      1
 
 /* ============================================================
  * 电机 M6：右后 R3（TB6612 #3 的 B 通道，后轴）
@@ -112,10 +111,6 @@
 #define CHASSIS_OMEGA_GAIN   600   /* 旋转权重，实车再调 */
 #define CHASSIS_MAX          1000
 
-/* 十字键左右是否也镜像：
- *   1 = 完全按"车尾为正方向"理解（上=后退、下=前进、左=右移、右=左移）
- *   0 = 只有前后反，左右与左摇杆一致（左=左移、右=右移）
- */
 #define DPAD_MIRROR_LR       1
 
 /* ============================================================
