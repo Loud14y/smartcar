@@ -126,7 +126,7 @@
  *   CH15      = 360 度连续舵机 -> 1000/1500/2000（1500 停止）
  */
 #define SERVO_MIN_LIST   { 1000, 1000, 1000, 1000, 1000 }
-#define SERVO_MID_LIST   { 1500, 1500, 1500, 1500, 1500 }
+#define SERVO_MID_LIST   { 1500, 1500, 1500, 1500, 1565 }
 #define SERVO_MAX_LIST   { 1900, 1900, 1900, 1900, 2000 }
 #define SERVO_MIN_US      1000
 #define SERVO_MID_US      1500
@@ -171,7 +171,7 @@
 #define ARM_BTN_RATE     800     /* us/s */
 
 /* 云台是 360 度连续旋转舵机：1500 = 停，>1500 正转，<1500 反转 */
-#define ARM_PAN_STOP_US    1500
+#define ARM_PAN_STOP_US    1565   /* 实测标定：sv 5 13 = 1565us 才停转（原 1500 会顺时针慢转） */
 #define ARM_PAN_SPEED_US   300    /* 1500 正负 300，越大转越快，最大 500 */
 
 #endif /* CONFIG_H */
