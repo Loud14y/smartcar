@@ -108,7 +108,7 @@
  * 底盘运动学参数
  * ============================================================ */
 #define CHASSIS_ACCEL        60    /* 每 10ms 允许变化量（满量程 1000） */
-#define CHASSIS_OMEGA_GAIN   600   /* 旋转权重，实车再调 */
+#define CHASSIS_OMEGA_GAIN   800   /* 旋转权重，实车再调 */
 #define CHASSIS_MAX          1000
 
 #define DPAD_MIRROR_LR       1
@@ -125,9 +125,9 @@
  *   CH11~CH14 = 180 度舵机 -> 1000/1500/1900
  *   CH15      = 360 度连续舵机 -> 1000/1500/2000（1500 停止）
  */
-#define SERVO_MIN_LIST   { 1000, 1000, 1000, 1000, 1000 }
+#define SERVO_MIN_LIST   { 1000, 1000, 300, 1000, 1000 }
 #define SERVO_MID_LIST   { 1500, 1500, 1500, 1500, 1620 }
-#define SERVO_MAX_LIST   { 1900, 1900, 1900, 1900, 2000 }
+#define SERVO_MAX_LIST   { 1900, 1900, 2700, 2000, 2000 }
 #define SERVO_MIN_US      1000
 #define SERVO_MID_US      1500
 #define SERVO_MAX_US      2000
@@ -172,6 +172,6 @@
 
 /* 云台是 360 度连续旋转舵机：1500 = 停，>1500 正转，<1500 反转 */
 #define ARM_PAN_STOP_US    1620   /* 实测标定：1620us 才真正停转（舵机个体偏差约 +120us） */
-#define ARM_PAN_SPEED_US   200    /* 1500 正负 300，越大转越快，最大 500 */
+#define ARM_PAN_SPEED_US   80    /* 1500 正负 300，越大转越快，最大 500 */
 
 #endif /* CONFIG_H */

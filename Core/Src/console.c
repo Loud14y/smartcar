@@ -76,6 +76,7 @@ static void print_help(void)
     dbg_printf(" b            六电机短路制动\r\n");
     dbg_printf(" e / d        使能 / 切断 STBY\r\n");
     dbg_printf(" sv <1-5> <p> 舵机 p=-100~100       例: sv 1 50\r\n");
+    dbg_printf(" su <1-5> <us> 舵机直接给脉宽 500~2500 例: su 4 1950\r\n");
     dbg_printf(" st           打印状态\r\n");
     dbg_printf(" x            退出手动，回到遥控模式\r\n");
     dbg_printf("===========================\r\n");
@@ -168,6 +169,22 @@ static void exec(const char *s)
             app_set_manual(1);
             servo_set_norm((uint8_t)(ch - 1), (int16_t)p);
             dbg_printf("SERVO%d = %d\r\n", ch, p);
+        } else if ((*s == 'u') || (*s == 'U')) {
+            int ch, us;
+            s++;
+            if (!parse2(&s, &ch, &us)) {
+                dbg_printf("ERR 格式: su <1-5> <us>\r\n");
+                break;
+            }
+            if ((ch < 1) || (ch > SERVO_NUM)) {
+                dbg_printf("ERR 通道 1~5\r\n");
+                break;
+            }
+            if (us < 500)  us = 500;
+            if (us > 2500) us = 2500;
+            app_set_manual(1);
+            servo_set_us_now((uint8_t)(ch - 1), (uint16_t)us);
+            dbg_printf("SERVO%d = %d us\r\n", ch, us);
         } else if ((*s == 't') || (*s == 'T')) {
             int i;
             dbg_printf("state=%s manual=%d\r\n", state_name(app_state()), app_manual());
