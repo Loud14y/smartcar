@@ -152,6 +152,7 @@ int main(void)
     uint32_t now = HAL_GetTick();
 
     console_task();                 /* 非阻塞 */
+    console_mon_task(now);          /* 舵机角度实时显示（w 开关） */
 
     if ((uint32_t)(now - t10) >= 10u) {
       t10 += 10u;

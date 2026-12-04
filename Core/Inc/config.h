@@ -125,9 +125,9 @@
  *   CH11~CH14 = 180 度舵机 -> 1000/1500/1900
  *   CH15      = 360 度连续舵机 -> 1000/1500/2000（1500 停止）
  */
-#define SERVO_MIN_LIST   { 1000, 1000, 300, 1000, 1000 }
+#define SERVO_MIN_LIST   { 1000, 1000, 500, 500, 1000 }
 #define SERVO_MID_LIST   { 1500, 1500, 1500, 1500, 1620 }
-#define SERVO_MAX_LIST   { 1900, 1900, 2700, 2000, 2000 }
+#define SERVO_MAX_LIST   { 1900, 1900, 2500, 2500, 2000 }
 #define SERVO_MIN_US      1000
 #define SERVO_MID_US      1500
 #define SERVO_MAX_US      2000

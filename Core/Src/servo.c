@@ -130,3 +130,22 @@ int16_t servo_get_us(uint8_t ch)
     }
     return (int16_t)s_ch[ch].prof.pos;
 }
+
+/* 按标准 180 度舵机换算：1000us=0 度，1500us=90 度，2000us=180 度
+ * 与 config.h 里人为收窄的 SERVO_MIN/MAX_LIST 无关，方便肉眼判断机械位置 */
+int16_t servo_get_deg(uint8_t ch)
+{
+    int32_t us, deg;
+
+    if (ch >= SERVO_NUM) {
+        return -1;
+    }
+
+    us  = s_ch[ch].prof.pos;
+    deg = (us - 1000) * 180 / 1000;
+
+    if (deg < 0)   deg = 0;
+    if (deg > 180) deg = 180;
+
+    return (int16_t)deg;
+}

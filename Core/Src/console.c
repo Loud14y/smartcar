@@ -1,4 +1,5 @@
 #include "config.h"
+#include <stdio.h>
 #include "console.h"
 #include "dbg.h"
 #include "motor.h"
@@ -13,6 +14,10 @@ static volatile uint16_t s_tail;
 
 static char    s_line[32];
 static uint8_t s_len;
+
+/* 舵机角度实时显示（w 开关） */
+static uint8_t  s_mon   = 0;
+static uint32_t s_mon_t = 0;
 
 /* ---------------- 环形缓冲 ---------------- */
 void console_init(void)
@@ -78,6 +83,7 @@ static void print_help(void)
     dbg_printf(" sv <1-5> <p> 舵机 p=-100~100       例: sv 1 50\r\n");
     dbg_printf(" su <1-5> <us> 舵机直接给脉宽 500~2500 例: su 4 1950\r\n");
     dbg_printf(" st           打印状态\r\n");
+    dbg_printf(" w            开关舵机角度实时显示(200ms) 例: w\r\n");
     dbg_printf(" x            退出手动，回到遥控模式\r\n");
     dbg_printf("===========================\r\n");
 }
@@ -199,6 +205,12 @@ static void exec(const char *s)
         }
         break;
 
+    case 'w': case 'W':
+        s_mon = (uint8_t)(s_mon ? 0 : 1);
+        s_mon_t = 0;                       /* 立刻打一行 */
+        dbg_printf("WATCH %s\r\n", s_mon ? "ON  (200ms, 再发 w 关闭)" : "OFF");
+        break;
+
     case 'x': case 'X':
         app_set_manual(0);
         dbg_printf("REMOTE\r\n");
@@ -211,6 +223,49 @@ static void exec(const char *s)
 }
 
 /* ---------------- 主循环任务 ---------------- */
+/* ---------------- 舵机角度实时显示 ---------------- */
+
+void console_mon_task(uint32_t now_ms)
+{
+    char    line[128];
+    int     n;
+    uint8_t i;
+
+    if (!s_mon) {
+        return;
+    }
+    if ((uint32_t)(now_ms - s_mon_t) < 200u) {
+        return;
+    }
+    s_mon_t = now_ms;
+
+    n = snprintf(line, sizeof(line), "[A]");
+    if (n < 0) {
+        return;
+    }
+
+    for (i = 0; i < SERVO_NUM; i++) {
+        int w;
+
+        if (n >= (int)sizeof(line) - 1) {
+            break;
+        }
+        w = snprintf(line + n, sizeof(line) - (size_t)n,
+                     " %d:%d(%d)", 11 + i,
+                     servo_get_us((uint8_t)i),
+                     servo_get_deg((uint8_t)i));
+        if (w <= 0) {
+            break;
+        }
+        n += w;
+        if (n >= (int)sizeof(line)) {
+            n = (int)sizeof(line) - 1;
+        }
+    }
+
+    dbg_printf("%s\r\n", line);
+}
+
 void console_task(void)
 {
     while (s_tail != s_head) {
