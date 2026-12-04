@@ -101,6 +101,28 @@ void servo_set_target_us(uint8_t ch, uint16_t us)
     servo_prof_set_target(&s_ch[ch].prof, (int32_t)us);
 }
 
+/* 立刻生效，不走梯形斜坡。360 度连续舵机用它：速度 = 脉宽，不需要"加速过程" */
+void servo_set_us_now(uint8_t ch, uint16_t us)
+{
+    if (ch >= SERVO_NUM) {
+        return;
+    }
+
+    if (us < s_min[ch]) us = s_min[ch];
+    if (us > s_max[ch]) us = s_max[ch];
+
+    /* 把曲线状态直接对齐到目标，避免下一拍 servo_task_10ms 又把它拉回去 */
+    s_ch[ch].prof.pos    = (int32_t)us;
+    s_ch[ch].prof.vel    = 0;
+    s_ch[ch].prof.target = (int32_t)us;
+
+    if (s_ok && s_ch[ch].last_us != (int16_t)us) {
+        if (pca9685_set_us(s_map[ch], us) == 0) {
+            s_ch[ch].last_us = (int16_t)us;
+        }
+    }
+}
+
 int16_t servo_get_us(uint8_t ch)
 {
     if (ch >= SERVO_NUM) {

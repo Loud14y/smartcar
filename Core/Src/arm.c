@@ -46,7 +46,7 @@ static arm_joint_t J[ARM_JOINTS] = {
     {  1, 1000, 1900, 1500, 0, 1500 },   /* CH12 夹爪 */
     {  2, 1000, 1900, 1275, 0, 1275 },   /* CH13 升降：归中下调 45 度 */
     {  3, 1000, 1900, 1500, 0, 1500 },   /* CH14 前后 */
-    {  4, 1000, 2000, 1565, 0, 1565 }    /* CH15 云台 360 度，中位实测 1565 */
+    {  4, 1000, 2000, 1620, 0, 1620 }    /* CH15 云台 360 度，中位实测 1620 */
 };
 
 /* 软限位：保证不会发出超出行程的脉宽（保护齿轮的第一道防线） */
@@ -80,7 +80,11 @@ static void apply(void)
         if (J[i].mirror) {
             us = (uint16_t)(J[i].min_us + J[i].max_us - us);
         }
-        servo_set_target_us(J[i].ch, us);
+        if (J[i].ch == ARM_PAN) {
+            servo_set_us_now(J[i].ch, us);      /* 360 度连续舵机：脉宽即转速，不做斜坡 */
+        } else {
+            servo_set_target_us(J[i].ch, us);
+        }
     }
 }
 
@@ -148,7 +152,7 @@ void arm_update(const rc_frame_t *f)
         if (btn & BTN_CIRCLE) us = (uint16_t)(ARM_PAN_STOP_US + ARM_PAN_SPEED_US);  /* ○ 右转 */
 
         J[ARM_PAN].pos = (int16_t)us;
-        servo_set_target_us(ARM_PAN, us);
+        servo_set_us_now(ARM_PAN, us);      /* 按下即转、松开即停 */
     }
 
     /* ---- SHARE：全部回中 ---- */
