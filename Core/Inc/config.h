@@ -125,9 +125,9 @@
  *   CH11~CH14 = 180 度舵机 -> 1000/1500/1900
  *   CH15      = 360 度连续舵机 -> 1000/1500/2000（1500 停止）
  */
-#define SERVO_MIN_LIST   { 1000, 1000, 500, 500, 1000 }
+#define SERVO_MIN_LIST   { 1000, 1000, 700, 800, 1000 }
 #define SERVO_MID_LIST   { 1500, 1500, 1500, 1500, 1620 }
-#define SERVO_MAX_LIST   { 1900, 1900, 2500, 2500, 2000 }
+#define SERVO_MAX_LIST   { 1900, 1900, 2000, 1900, 2000 }
 #define SERVO_MIN_US      1000
 #define SERVO_MID_US      1500
 #define SERVO_MAX_US      2000
@@ -173,5 +173,16 @@
 /* 云台是 360 度连续旋转舵机：1500 = 停，>1500 正转，<1500 反转 */
 #define ARM_PAN_STOP_US    1620   /* 实测标定：1620us 才真正停转（舵机个体偏差约 +120us） */
 #define ARM_PAN_SPEED_US   80    /* 1500 正负 300，越大转越快，最大 500 */
+
+/* ---------------- CH13 / CH14 联动电子限位 ----------------
+ * CH14（前后）越往前伸，机械臂越容易顶到车斗，所以 CH13（升降）的
+ * 允许最高点跟着线性降低：
+ *     CH14 <= 1500  ->  CH13 上限 = 2000（正常）
+ *     CH14 =  1900  ->  CH13 上限 =  850
+ * 中间线性插值。CH14 回到 1500 以下时自动恢复。
+ */
+#define ARM_LINK_EXT_START  1500   /* CH14 超过这个值开始联动 */
+#define ARM_LINK_EXT_SPAN    400   /* 1500 -> 1900 的跨度（us） */
+#define ARM_LINK_LIFT_DROP  1150   /* 这段跨度内 CH13 上限下降量（2000 -> 850） */
 
 #endif /* CONFIG_H */

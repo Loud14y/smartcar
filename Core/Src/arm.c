@@ -44,8 +44,8 @@ static arm_joint_t J[ARM_JOINTS] = {
     /* ch  min   max   home  mirror  pos */
     {  0, 1000, 1900, 1500, 0, 1500 },   /* CH11 车斗 */
     {  1, 1000, 1900, 1500, 0, 1500 },   /* CH12 夹爪 */
-    {  2, 700, 2200, 1275, 0, 1275 },   /* CH13 升降：归中下调 45 度 */
-    {  3, 700, 2200, 1500, 0, 1500 },   /* CH14 前后 */
+    {  2, 700, 2000, 1275, 0, 1275 },   /* CH13 升降：归中下调 45 度 */
+    {  3, 800, 1900, 1500, 0, 1500 },   /* CH14 前后 */
     {  4, 1000, 2000, 1620, 0, 1620 }    /* CH15 云台 360 度，中位实测 1620 */
 };
 
@@ -140,6 +140,28 @@ void arm_update(const rc_frame_t *f)
     if (btn & BTN_R1)  in -= 100;
     if (f->r2 > 128u)  in += 100;
     move_joint(ARM_EXT, in, ARM_BTN_RATE);
+
+    /* ---- CH13 / CH14 联动限位 ----
+     * CH14 前伸超过 ARM_LINK_EXT_START 后，CH13 的最高点按比例下降，
+     * 避免机械臂抬得太高撞到车斗。CH14 收回后自动恢复。
+     */
+    {
+        int32_t ext      = (int32_t)J[ARM_EXT].pos;
+        int32_t lift_max = (int32_t)J[ARM_LIFT].max_us;
+
+        if (ext > ARM_LINK_EXT_START) {
+            lift_max -= (ext - ARM_LINK_EXT_START) * ARM_LINK_LIFT_DROP
+                        / ARM_LINK_EXT_SPAN;
+        }
+
+        if (lift_max < (int32_t)J[ARM_LIFT].min_us) {
+            lift_max = (int32_t)J[ARM_LIFT].min_us;
+        }
+
+        if ((int32_t)J[ARM_LIFT].pos > lift_max) {
+            J[ARM_LIFT].pos = (int16_t)lift_max;
+        }
+    }
 
     /* ---- CH15 云台：360° 连续舵机，只控转速，松开立刻停 ----
      * 1500 = 停；>1500 正转（右），<1500 反转（左）
