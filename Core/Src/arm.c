@@ -43,8 +43,8 @@ typedef struct {
 static arm_joint_t J[ARM_JOINTS] = {
     /* ch  min   max   home  mirror  pos */
     {  0, 1000, 1900, 1500, 0, 1500 },   /* CH11 车斗 */
-    {  1, 1000, 1900, 1500, 0, 1500 },   /* CH12 夹爪 */
-    {  2, 700, 2000, 1275, 0, 1275 },   /* CH13 升降：归中下调 45 度 */
+    {  1, 1000, 1620, 1500, 0, 1500 },   /* CH12 夹爪 */
+    {  2, 700, 2000, 1500, 0, 1275 },   /* CH13 升降：归中下调 45 度 */
     {  3, 800, 1900, 1500, 0, 1500 },   /* CH14 前后 */
     {  4, 1000, 2000, 1620, 0, 1620 }    /* CH15 云台 360 度，中位实测 1620 */
 };
@@ -125,8 +125,8 @@ void arm_update(const rc_frame_t *f)
 
     /* ---- CH12 夹爪：L1 张开(+) / L2 闭合(-) ---- */
     in = 0;
-    if (btn & BTN_L1)  in += 100;
-    if (f->l2 > 128u)  in -= 100;
+    if (btn & BTN_L1)  in -= 100;   /* L1 闭合 */
+    if (f->l2 > 128u)  in += 100;   /* L2 张开 */
     move_joint(ARM_GRIP, in, ARM_BTN_RATE);
 
     /* ---- CH13 升降：△ 抬升(+) / × 下降(-) ---- */
@@ -170,8 +170,8 @@ void arm_update(const rc_frame_t *f)
     {
         uint16_t us = ARM_PAN_STOP_US;
 
-        if (btn & BTN_SQUARE) us = (uint16_t)(ARM_PAN_STOP_US - ARM_PAN_SPEED_US);  /* □ 左转 */
-        if (btn & BTN_CIRCLE) us = (uint16_t)(ARM_PAN_STOP_US + ARM_PAN_SPEED_US);  /* ○ 右转 */
+        if (btn & BTN_SQUARE) us = (uint16_t)(ARM_PAN_STOP_US + ARM_PAN_SPEED_US);  /* □ 左转 */
+        if (btn & BTN_CIRCLE) us = (uint16_t)(ARM_PAN_STOP_US - ARM_PAN_SPEED_US);  /* ○ 右转 */
 
         J[ARM_PAN].pos = (int16_t)us;
         servo_set_us_now(ARM_PAN, us);      /* 按下即转、松开即停 */
