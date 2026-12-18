@@ -23,7 +23,7 @@
 #define M1_IN1_PIN     GPIO_PIN_4
 #define M1_IN2_PORT    GPIOA
 #define M1_IN2_PIN     GPIO_PIN_5
-#define M1_INVERT      1
+#define M1_INVERT      0
 
 /* ============================================================
  * 电机 M2：右前 R1（TB6612 #1 的 B 通道，前轴）
@@ -36,7 +36,7 @@
 #define M2_IN1_PIN     GPIO_PIN_2
 #define M2_IN2_PORT    GPIOA
 #define M2_IN2_PIN     GPIO_PIN_1
-#define M2_INVERT      0
+#define M2_INVERT      1
 
 /* ============================================================
  * 电机 M3：左中 L2（TB6612 #2 的 A 通道，中轴）
@@ -49,7 +49,7 @@
 #define M3_IN1_PIN     GPIO_PIN_15
 #define M3_IN2_PORT    GPIOA
 #define M3_IN2_PIN     GPIO_PIN_12
-#define M3_INVERT      1
+#define M3_INVERT      0
 
 /* ============================================================
  * 电机 M4：右中 R2（TB6612 #2 的 B 通道，中轴）
@@ -75,7 +75,7 @@
 #define M5_IN1_PIN     GPIO_PIN_7
 #define M5_IN2_PORT    GPIOB
 #define M5_IN2_PIN     GPIO_PIN_0
-#define M5_INVERT      1
+#define M5_INVERT      0
 
 /* ============================================================
  * 电机 M6：右后 R3（TB6612 #3 的 B 通道，后轴）
@@ -88,7 +88,7 @@
 #define M6_IN1_PIN     GPIO_PIN_7
 #define M6_IN2_PORT    GPIOB
 #define M6_IN2_PIN     GPIO_PIN_8
-#define M6_INVERT      0
+#define M6_INVERT      1
 
 /* ============================================================
  * 公共：三片 TB6612 的 STBY 并联到 PB3（一根串三片）
@@ -125,9 +125,9 @@
  *   CH11~CH14 = 180 度舵机 -> 1000/1500/1900
  *   CH15      = 360 度连续舵机 -> 1000/1500/2000（1500 停止）
  */
-#define SERVO_MIN_LIST   { 1000, 1000, 700, 800, 1000 }
-#define SERVO_MID_LIST   { 1500, 1500, 1500, 1500, 1620 }
-#define SERVO_MAX_LIST   { 1900, 1900, 2000, 1900, 2000 }
+#define SERVO_MIN_LIST   { 500, 850, 700, 800, 1000 }
+#define SERVO_MID_LIST   { 1500, 1500, 1500, 1500, 1800}
+#define SERVO_MAX_LIST   { 2500, 1750, 2500, 2150, 2000 }
 #define SERVO_MIN_US      1000
 #define SERVO_MID_US      1500
 #define SERVO_MAX_US      2000
@@ -171,7 +171,8 @@
 #define ARM_BTN_RATE     800     /* us/s */
 
 /* 云台是 360 度连续旋转舵机：1500 = 停，>1500 正转，<1500 反转 */
-#define ARM_PAN_STOP_US    1620   /* 实测标定：1620us 才真正停转（舵机个体偏差约 +120us） */
+#define ARM_PAN_STOP_US    1800
+/* 实测标定：1620us 才真正停转（舵机个体偏差约 +120us） */
 #define ARM_PAN_SPEED_US   80    /* 1500 正负 300，越大转越快，最大 500 */
 
 /* ---------------- CH13 / CH14 联动电子限位 ----------------
@@ -182,7 +183,7 @@
  * 中间线性插值。CH14 回到 1500 以下时自动恢复。
  */
 #define ARM_LINK_EXT_START  1500   /* CH14 超过这个值开始联动 */
-#define ARM_LINK_EXT_SPAN    400   /* 1500 -> 1900 的跨度（us） */
-#define ARM_LINK_LIFT_DROP  1150   /* 这段跨度内 CH13 上限下降量（2000 -> 850） */
+#define ARM_LINK_EXT_SPAN    500   /* 1500 -> 1900 的跨度（us） */
+#define ARM_LINK_LIFT_DROP  1200   /* 这段跨度内 CH13 上限下降量（2000 -> 850） */
 
 #endif /* CONFIG_H */

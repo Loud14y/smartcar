@@ -42,12 +42,19 @@ typedef struct {
 
 static arm_joint_t J[ARM_JOINTS] = {
     /* ch  min   max   home  mirror  pos */
-    {  0, 1000, 1900, 1500, 0, 1500 },   /* CH11 车斗 */
-    {  1, 1000, 1620, 1500, 0, 1500 },   /* CH12 夹爪 */
-    {  2, 700, 2000, 1500, 0, 1275 },   /* CH13 升降：归中下调 45 度 */
-    {  3, 800, 1900, 1500, 0, 1500 },   /* CH14 前后 */
-    {  4, 1000, 2000, 1620, 0, 1620 }    /* CH15 云台 360 度，中位实测 1620 */
+    {  0, 500, 2500, 1500, 0, 800 },   /* CH11 车斗 */
+    {  1, 850, 1750, 1500, 0, 1500 },   /* CH12 夹爪 */
+    {  2, 700, 2500, 1500, 0, 1275 },   /* CH13 升降：归中下调 45 度 */
+    {  3, 800, 2150, 1500, 0, 1500 },   /* CH14 前后 */
+    {  4, 1000, 2000, 1800, 0, 1500 }    /* CH15 云台 360 度，中位实测 1620 */
 };
+
+static uint8_t s_slow = 0;          /* 半速开关（OPTIONS 键），对全部关节生效 */
+
+void arm_set_slow(uint8_t on)
+{
+    s_slow = on ? 1u : 0u;
+}
 
 /* 软限位：保证不会发出超出行程的脉宽（保护齿轮的第一道防线） */
 static void clamp_pos(arm_joint_t *j)
@@ -63,6 +70,7 @@ static void move_joint(uint8_t idx, int32_t input, int32_t rate)
 
     if (input == 0) return;
 
+    if (s_slow) rate /= 2;
     d = rate * input / 10000;          /* rate 是 us/s，10ms 周期 → /1000/100 */
     if (d == 0) d = (input > 0) ? 1 : -1;   /* 保证一定能动一点点 */
 
@@ -169,9 +177,12 @@ void arm_update(const rc_frame_t *f)
      */
     {
         uint16_t us = ARM_PAN_STOP_US;
+        uint16_t spd = ARM_PAN_SPEED_US;
 
-        if (btn & BTN_SQUARE) us = (uint16_t)(ARM_PAN_STOP_US + ARM_PAN_SPEED_US);  /* □ 左转 */
-        if (btn & BTN_CIRCLE) us = (uint16_t)(ARM_PAN_STOP_US - ARM_PAN_SPEED_US);  /* ○ 右转 */
+        if (s_slow) spd = (uint16_t)(spd / 2u);
+
+        if (btn & BTN_SQUARE) us = (uint16_t)(ARM_PAN_STOP_US + spd);  /* □ 左转 */
+        if (btn & BTN_CIRCLE) us = (uint16_t)(ARM_PAN_STOP_US - spd);  /* ○ 右转 */
 
         J[ARM_PAN].pos = (int16_t)us;
         servo_set_us_now(ARM_PAN, us);      /* 按下即转、松开即停 */

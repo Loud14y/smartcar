@@ -95,7 +95,7 @@ void app_task_10ms(uint32_t now)
         }
 
         /* ---- 右摇杆左右：原地转向 ---- */
-        w = (int32_t)s_frame.rx * 10;
+        w = -(int32_t)s_frame.rx * 10;   /* 右推 = 右转（已按实车对调） */
 
         /* ---- 按住 OPTIONS = 半速保护 ---- */
         scale = (s_frame.btn & BTN_HALF) ? 500 : 1000;
@@ -105,6 +105,7 @@ void app_task_10ms(uint32_t now)
                     (int16_t)(w  * scale / 1000));
         chassis_task_10ms();
 
+        arm_set_slow((s_frame.btn & BTN_HALF) ? 1u : 0u);
         arm_update(&s_frame);
 
         s_state = APP_RUN;
