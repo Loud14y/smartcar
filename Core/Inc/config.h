@@ -125,9 +125,9 @@
  *   CH11~CH14 = 180 度舵机 -> 1000/1500/1900
  *   CH15      = 360 度连续舵机 -> 1000/1500/2000（1500 停止）
  */
-#define SERVO_MIN_LIST   { 500, 850, 700, 800, 1000 }
-#define SERVO_MID_LIST   { 1500, 1500, 1500, 1500, 1800}
-#define SERVO_MAX_LIST   { 2500, 1750, 2500, 2150, 2000 }
+#define SERVO_MIN_LIST   { 1150, 1000, 700, 800, 1000 }
+#define SERVO_MID_LIST   { 1900, 1930, 1500, 1500, 1700}
+#define SERVO_MAX_LIST   { 2500, 1930, 2190, 1800 , 2000 }
 #define SERVO_MIN_US      1000
 #define SERVO_MID_US      1500
 #define SERVO_MAX_US      2000
@@ -162,18 +162,22 @@
 /* 功能键分配（想换键只改这四行） */
 #define BTN_ESTOP       BTN_L3      /* 急停：按下左摇杆 */
 #define BTN_BRAKE       BTN_R3      /* 刹车：按下右摇杆 */
-#define BTN_HALF        BTN_OPTIONS /* 半速：按住 OPTIONS */
-#define BTN_HOME        BTN_SHARE   /* 机械臂全部回中：SHARE */
+#define BTN_HALF        BTN_OPTIONS /* 半速：点按切换（按一下半速，再按一下恢复） */
 
 /* 机械臂动作速率 */
 #define ARM_STICK_DZ     8
 #define ARM_STICK_RATE   1500    /* us/s */
 #define ARM_BTN_RATE     800     /* us/s */
 
-/* 云台是 360 度连续旋转舵机：1500 = 停，>1500 正转，<1500 反转 */
-#define ARM_PAN_STOP_US    1800
-/* 实测标定：1620us 才真正停转（舵机个体偏差约 +120us） */
-#define ARM_PAN_SPEED_US   80    /* 1500 正负 300，越大转越快，最大 500 */
+/* 云台是 360 度连续旋转舵机：脉宽 = 转速，停点因个体/电压而异 */
+#define ARM_PAN_STOP_US    1700
+#define ARM_PAN_SPEED_US   120    /* 偏离停点的幅度，越大转越快 */
+
+/* 半速（OPTIONS 点按）时云台的偏移幅度。
+ * 连续舵机：速度 = 脉宽偏离停点多少，偏移小于死区就完全不转。
+ * 所以半速不用"除以 2"，而是一个独立的、高于死区的固定偏移；
+ * 先用 pz 把零点校准到两个方向都正常，再调这个值决定慢速档多快。 */
+#define ARM_PAN_SLOW_US   70    /* 半速档偏移（us），太小会不动，太大会太快 */
 
 /* ---------------- CH13 / CH14 联动电子限位 ----------------
  * CH14（前后）越往前伸，机械臂越容易顶到车斗，所以 CH13（升降）的
@@ -182,8 +186,8 @@
  *     CH14 =  1900  ->  CH13 上限 =  850
  * 中间线性插值。CH14 回到 1500 以下时自动恢复。
  */
-#define ARM_LINK_EXT_START  1500   /* CH14 超过这个值开始联动 */
-#define ARM_LINK_EXT_SPAN    500   /* 1500 -> 1900 的跨度（us） */
-#define ARM_LINK_LIFT_DROP  1200   /* 这段跨度内 CH13 上限下降量（2000 -> 850） */
+#define ARM_LINK_EXT_START  1600   /* CH14 超过这个值开始联动 */
+#define ARM_LINK_EXT_SPAN    250   /* 1500 -> 1900 的跨度（us） */
+#define ARM_LINK_LIFT_DROP  1350   /* 这段跨度内 CH13 上限下降量（2000 -> 850） */
 
 #endif /* CONFIG_H */

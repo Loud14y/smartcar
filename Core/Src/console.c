@@ -5,6 +5,7 @@
 #include "motor.h"
 #include "servo.h"
 #include "app.h"
+#include "arm.h"
 
 #define RX_SIZE 64
 
@@ -84,6 +85,7 @@ static void print_help(void)
     dbg_printf(" su <1-5> <us> 舵机直接给脉宽 500~2500 例: su 4 1950\r\n");
     dbg_printf(" st           打印状态\r\n");
     dbg_printf(" w            开关舵机角度实时显示(200ms) 例: w\r\n");
+    dbg_printf(" pz [us]      云台零点 例: pz 1690（不带参数=取当前 CH15 值）\r\n");
     dbg_printf(" x            退出手动，回到遥控模式\r\n");
     dbg_printf("===========================\r\n");
 }
@@ -204,6 +206,23 @@ static void exec(const char *s)
             dbg_printf("STOP\r\n");
         }
         break;
+
+    case 'p': case 'P': {
+        if ((*s == 'z') || (*s == 'Z')) {
+            int us;
+            s++;
+            if (parse_int(&s, &us)) {
+                arm_set_pan_stop((uint16_t)us);
+                dbg_printf("PAN ZERO = %d us\r\n", (int)arm_pan_stop());
+            } else {
+                arm_set_pan_stop(servo_get_us(4));   /* 取当前 CH15 的脉宽当零点 */
+                dbg_printf("PAN ZERO = %d us (adopt current)\r\n", (int)arm_pan_stop());
+            }
+        } else {
+            dbg_printf("ERR 未知命令 '%c'\r\n", c);
+        }
+        break;
+    }
 
     case 'w': case 'W':
         s_mon = (uint8_t)(s_mon ? 0 : 1);

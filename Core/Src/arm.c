@@ -7,12 +7,10 @@
 // 关节映射（逻辑通道 → 物理通道见 config.h 的 SERVO_CH_LIST）：
 //
 //   逻辑 1 → CH11  车斗仰起/倾倒     右摇杆 上 / 下（模拟量，松手停住）
-//   逻辑 2 → CH12  夹爪               L1 张开 / L2 闭合
+//   逻辑 2 → CH12  夹爪               L1 闭合 / L2 张开
 //   逻辑 3 → CH13  机械臂升降         △ 抬升 / × 下降
 //   逻辑 4 → CH14  机械臂前伸/后缩    R2 前伸 / R1 后缩
 //   逻辑 5 → CH15  云台（360°连续）   □ 左转 / ○ 右转
-//
-//   SHARE = 全部回中
 //
 // 为什么用"增量式"而不是直接给角度：
 //   按键只有"按下/松开"两个状态，没有中间值。
@@ -42,18 +40,34 @@ typedef struct {
 
 static arm_joint_t J[ARM_JOINTS] = {
     /* ch  min   max   home  mirror  pos */
-    {  0, 500, 2500, 1500, 0, 800 },   /* CH11 车斗 */
-    {  1, 850, 1750, 1500, 0, 1500 },   /* CH12 夹爪 */
-    {  2, 700, 2500, 1500, 0, 1275 },   /* CH13 升降：归中下调 45 度 */
-    {  3, 800, 2150, 1500, 0, 1500 },   /* CH14 前后 */
-    {  4, 1000, 2000, 1800, 0, 1500 }    /* CH15 云台 360 度，中位实测 1620 */
+    {  0, 1150, 2500, 1900, 0, 800 },   /* CH11 车斗 */
+    {  1, 1000, 1930, 1930, 0, 1500 },   /* CH12 夹爪 */
+    {  2, 700, 2190, 1500, 0, 1275 },   /* CH13 升降：归中下调 45 度 */
+    {  3, 800, 1800, 1500, 0, 1500 },   /* CH14 前后 */
+    {  4, 1000, 2000, 1700, 0, 1500 }    /* CH15 云台 360 度，中位实测 1700 */
 };
 
-static uint8_t s_slow = 0;          /* 半速开关（OPTIONS 键），对全部关节生效 */
+static uint8_t s_slow = 0;          /* 半速开关（OPTIONS 点按），对全部关节生效 */
+
+/* 云台零点的运行时值：默认取 config.h，可用串口命令 pz 现场微调，不用重新烧录 */
+static uint16_t s_pan_stop = ARM_PAN_STOP_US;
 
 void arm_set_slow(uint8_t on)
 {
     s_slow = on ? 1u : 0u;
+}
+
+/* 现场微调云台零点（1000~2000us），只在内存里，掉电回到 config 默认值 */
+void arm_set_pan_stop(uint16_t us)
+{
+    if ((us >= 1000u) && (us <= 2000u)) {
+        s_pan_stop = us;
+    }
+}
+
+uint16_t arm_pan_stop(void)
+{
+    return s_pan_stop;
 }
 
 /* 软限位：保证不会发出超出行程的脉宽（保护齿轮的第一道防线） */
@@ -106,14 +120,12 @@ void arm_init(void)
     apply();
 }
 
-void arm_home(void)
+/* 失联 / 急停 / 刹车时调用：立刻把云台打到停转脉宽。
+ * 否则最后一条"正在转"的脉宽会一直留在 PCA9685 里，车停了云台还在转。 */
+void arm_safe(void)
 {
-    uint8_t i;
-
-    for (i = 0; i < ARM_JOINTS; i++) {
-        J[i].pos = (int16_t)J[i].home_us;
-    }
-    apply();
+    J[ARM_PAN].pos = (int16_t)s_pan_stop;
+    servo_set_us_now(ARM_PAN, s_pan_stop);
 }
 
 /* ============================================================
@@ -124,7 +136,7 @@ void arm_update(const rc_frame_t *f)
     uint16_t btn = f->btn;
     int32_t  in;
 
-    /* ---- CH11 车斗：右摇杆 上=仰起(+) / 下=倾倒(-) ---- */
+    /* ---- CH11 车斗：右摇杆 上 = 仰起(+) / 下 = 倾倒(-) ---- */
     in = f->ry;
     if ((in > -ARM_STICK_DZ) && (in < ARM_STICK_DZ)) {
         in = 0;
@@ -171,26 +183,39 @@ void arm_update(const rc_frame_t *f)
         }
     }
 
+    /* ---- SHARE + □/○：现场微调云台零点，不用串口 ----
+     * 按住 SHARE 每 10ms 增减 1us（约 100us/s），正负 500us 范围。
+     * 按住 SHARE 时云台不转，方便边调边看。 */
+    if (btn & BTN_SHARE) {
+        if (btn & BTN_SQUARE) {
+            if (s_pan_stop < 2000u) s_pan_stop++;
+        }
+        if (btn & BTN_CIRCLE) {
+            if (s_pan_stop > 1000u) s_pan_stop--;
+        }
+    }
+
     /* ---- CH15 云台：360° 连续舵机，只控转速，松开立刻停 ----
-     * 1500 = 停；>1500 正转（右），<1500 反转（左）
-     * 方向反了就把这两行的 +/- 对调
+     * s_pan_stop = 停；+spd 正转（右），-spd 反转（左）。
+     * 全速档 spd = ARM_PAN_SPEED_US，半速档 spd = ARM_PAN_SLOW_US。
+     * 偏移必须大于舵机死区才转，所以半速不是简单除以 2，而是独立可调的固定值；
+     * 零点的个体/温漂用 SHARE+□/○ 现场校准（或串口 pz 命令）。
      */
     {
-        uint16_t us = ARM_PAN_STOP_US;
-        uint16_t spd = ARM_PAN_SPEED_US;
+        uint16_t us  = s_pan_stop;
+        uint16_t spd = s_slow ? ARM_PAN_SLOW_US : ARM_PAN_SPEED_US;
 
-        if (s_slow) spd = (uint16_t)(spd / 2u);
-
-        if (btn & BTN_SQUARE) us = (uint16_t)(ARM_PAN_STOP_US + spd);  /* □ 左转 */
-        if (btn & BTN_CIRCLE) us = (uint16_t)(ARM_PAN_STOP_US - spd);  /* ○ 右转 */
+        if (!(btn & BTN_SHARE)) {
+            if (btn & BTN_SQUARE) {
+                us = (uint16_t)(s_pan_stop + spd);   /* □ 左转 */
+            }
+            if (btn & BTN_CIRCLE) {
+                us = (uint16_t)(s_pan_stop - spd);   /* ○ 右转 */
+            }
+        }
 
         J[ARM_PAN].pos = (int16_t)us;
         servo_set_us_now(ARM_PAN, us);      /* 按下即转、松开即停 */
-    }
-
-    /* ---- SHARE：全部回中 ---- */
-    if (btn & BTN_HOME) {
-        arm_home();
     }
 
     apply();
